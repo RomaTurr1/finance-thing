@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Категории — FinTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Категории операций</h1>
+        <p class="text-muted small mb-0">Управляйте своими категориями доходов и расходов</p>
+    </div>
+    <a href="{% url 'category_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Новая категория
+    </a>
+</div>
+
+{% if categories %}
+    <div class="row g-3">
+        {% for cat in categories %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-clean p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h2 class="h5 mb-0">
+                                <a href="{% url 'category_detail' cat.pk %}" class="text-decoration-none">
+                                    {{ cat.name }}
+                                </a>
+                            </h2>
+                            <span class="badge {% if cat.operation_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                {{ cat.get_operation_type_display }}
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-3">{{ cat.description|default:"Без описания" }}</p>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between small mb-3 pt-2 border-top">
+                            <span class="text-muted">Операций: <strong>{{ cat.ops_count }}</strong></span>
+                            <span class="fw-semibold">{{ cat.total_amount|floatformat:2 }} ₽</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'category_detail' cat.pk %}" class="btn btn-sm btn-outline-secondary w-100">Открыть</a>
+                            <a href="{% url 'category_update' cat.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'category_delete' cat.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card card-clean p-5 text-center">
+        <p class="text-muted mb-3">У вас пока нет категорий.</p>
+        <a href="{% url 'category_create' %}" class="btn btn-primary">Создать первую категорию</a>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} — FinTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card card-clean p-4">
+            <h1 class="h4 mb-3">{{ page_title }}</h1>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Отмена</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if is_edit %}Сохранить изменения{% else %}Создать операцию{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

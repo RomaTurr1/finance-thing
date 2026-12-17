@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Статистика — FinTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Финансовая статистика</h1>
+        <p class="text-muted small mb-0">Аналитика доходов, расходов и категорий за выбранный период</p>
+    </div>
+    <div class="btn-group btn-group-sm" role="group">
+        <a href="?period=month" class="btn btn-outline-primary {% if period == 'month' %}active{% endif %}">Текущий месяц</a>
+        <a href="?period=quarter" class="btn btn-outline-primary {% if period == 'quarter' %}active{% endif %}">90 дней</a>
+        <a href="?period=year" class="btn btn-outline-primary {% if period == 'year' %}active{% endif %}">Текущий год</a>
+        <a href="?period=all" class="btn btn-outline-primary {% if period == 'all' or not date_from and not date_to %}active{% endif %}">Всё время</a>
+    </div>
+</div>
+
+<div class="card card-clean p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="date_from" class="form-label small text-muted mb-1">Начало периода</label>
+            <input type="date" name="date_from" id="date_from" value="{{ date_from }}" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label for="date_to" class="form-label small text-muted mb-1">Конец периода</label>
+            <input type="date" name="date_to" id="date_to" value="{{ date_to }}" class="form-control">
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Показать за период</button>
+            <a href="{% url 'statistics' %}" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card card-stat p-3 bg-white">
+            <div class="small text-muted">Доходы (Sum)</div>
+            <div class="h4 mb-0 amount-income">+{{ overall.total_income|floatformat:2 }} ₽</div>
+            <div class="small text-muted">Операций: {{ overall.income_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat p-3 bg-white">
+            <div class="small text-muted">Расходы (Sum)</div>
+            <div class="h4 mb-0 amount-expense">-{{ overall.total_expense|floatformat:2 }} ₽</div>
+            <div class="small text-muted">Операций: {{ overall.expense_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat p-3 bg-white">
+            <div class="small text-muted">Баланс периода</div>
+            <div class="h4 mb-0 {% if balance >= 0 %}text-primary{% else %}amount-expense{% endif %}">
+                {{ balance|floatformat:2 }} ₽
+            </div>
+            <div class="small text-muted">Всего операций (Count): {{ overall.total_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat p-3 bg-white">
+            <div class="small text-muted">Средний расход (Avg)</div>
+            <div class="h4 mb-0">
+                {% if overall.avg_expense %}{{ overall.avg_expense|floatformat:2 }} ₽{% else %}—{% endif %}
+            </div>
+            <div class="small text-muted">
+                Min: {% if overall.min_expense %}{{ overall.min_expense|floatformat:2 }} ₽{% else %}—{% endif %} ·
+                Max: {% if overall.max_expense %}{{ overall.max_expense|floatformat:2 }} ₽{% else %}—{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card card-clean h-100">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Расходы по категориям</h2>
+            </div>
+            <div class="card-body">
+                {% if expense_by_category %}
+                    {% for item in expense_by_category %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">
+                                    <a href="{% url 'category_detail' item.category__id %}" class="text-decoration-none">
+                                        {{ item.category__name }}
+                                    </a>
+                                    <span class="text-muted small">({{ item.ops_count }} оп.)</span>
+                                </span>
+                                <span class="amount-expense">{{ item.total|floatformat:2 }} ₽ ({{ item.percent }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-danger" style="width: {{ item.percent|stringformat:'s' }}%"></div>
+                            </div>
+                            <div class="small text-muted mt-1">Средняя трата: {{ item.avg_amount|floatformat:2 }} ₽</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">За выбранный период расходов нет.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card card-clean h-100">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Доходы по категориям</h2>
+            </div>
+            <div class="card-body">
+                {% if income_by_category %}
+                    {% for item in income_by_category %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">
+                                    <a href="{% url 'category_detail' item.category__id %}" class="text-decoration-none">
+                                        {{ item.category__name }}
+                                    </a>
+                                    <span class="text-muted small">({{ item.ops_count }} оп.)</span>
+                                </span>
+                                <span class="amount-income">+{{ item.total|floatformat:2 }} ₽ ({{ item.percent }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ item.percent|stringformat:'s' }}%"></div>
+                            </div>
+                            <div class="small text-muted mt-1">Среднее поступление: {{ item.avg_amount|floatformat:2 }} ₽</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">За выбранный период доходов нет.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-clean">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Помесячная динамика</h2>
+    </div>
+    <div class="card-body p-0">
+        {% if monthly_stats %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Месяц</th>
+                            <th>Операций</th>
+                            <th class="text-end">Доходы</th>
+                            <th class="text-end">Расходы</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in monthly_stats %}
+                            <tr>
+                                <td class="fw-semibold">{{ row.month|date:"F Y" }}</td>
+                                <td>{{ row.ops_count }}</td>
+                                <td class="text-end amount-income">+{{ row.income|floatformat:2 }} ₽</td>
+                                <td class="text-end amount-expense">-{{ row.expense|floatformat:2 }} ₽</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-muted">Нет данных за выбранный период.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

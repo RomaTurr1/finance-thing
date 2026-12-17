@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Операции — FinTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Финансовые операции</h1>
+        <p class="text-muted small mb-0">Найдено записей: {{ filtered_count }}</p>
+    </div>
+    <a href="{% url 'transaction_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Добавить операцию
+    </a>
+</div>
+
+<div class="card card-clean p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label for="q" class="form-label small text-muted mb-1">Поиск по тексту</label>
+            <input type="text" name="q" id="q" value="{{ q }}" class="form-control" placeholder="Название или комментарий...">
+        </div>
+        <div class="col-md-2">
+            <label for="operation_type" class="form-label small text-muted mb-1">Тип</label>
+            <select name="operation_type" id="operation_type" class="form-select">
+                <option value="">Все типы</option>
+                <option value="income" {% if operation_type == 'income' %}selected{% endif %}>Доход</option>
+                <option value="expense" {% if operation_type == 'expense' %}selected{% endif %}>Расход</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="category" class="form-label small text-muted mb-1">Категория</label>
+            <select name="category" id="category" class="form-select">
+                <option value="">Все категории</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }} ({{ cat.get_operation_type_display }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="date_from" class="form-label small text-muted mb-1">С даты</label>
+            <input type="date" name="date_from" id="date_from" value="{{ date_from }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label for="date_to" class="form-label small text-muted mb-1">По дату</label>
+            <input type="date" name="date_to" id="date_to" value="{{ date_to }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label for="sort" class="form-label small text-muted mb-1">Сортировка</label>
+            <select name="sort" id="sort" class="form-select">
+                <option value="-date" {% if sort == '-date' %}selected{% endif %}>Сначала новые</option>
+                <option value="date" {% if sort == 'date' %}selected{% endif %}>Сначала старые</option>
+                <option value="-amount" {% if sort == '-amount' %}selected{% endif %}>Сумма: по убыванию</option>
+                <option value="amount" {% if sort == 'amount' %}selected{% endif %}>Сумма: по возрастанию</option>
+                <option value="title" {% if sort == 'title' %}selected{% endif %}>По названию (А–Я)</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-funnel me-1"></i>Применить
+            </button>
+            <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card card-clean p-3 d-flex flex-row justify-content-between align-items-center">
+            <span class="text-muted">Доходы по выборке:</span>
+            <span class="amount-income fs-5">+{{ filtered_income|floatformat:2 }} ₽</span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-clean p-3 d-flex flex-row justify-content-between align-items-center">
+            <span class="text-muted">Расходы по выборке:</span>
+            <span class="amount-expense fs-5">-{{ filtered_expense|floatformat:2 }} ₽</span>
+        </div>
+    </div>
+</div>
+
+<div class="card card-clean">
+    <div class="card-body p-0">
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Дата</th>
+                            <th>Название</th>
+                            <th>Категория</th>
+                            <th>Способ</th>
+                            <th>Тип</th>
+                            <th class="text-end">Сумма</th>
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.date|date:"d.m.Y" }}</td>
+                                <td>
+                                    <a href="{% url 'transaction_detail' tx.pk %}" class="fw-semibold text-decoration-none">
+                                        {{ tx.title }}
+                                    </a>
+                                </td>
+                                <td>{{ tx.category.name }}</td>
+                                <td class="small text-muted">{{ tx.get_payment_method_display }}</td>
+                                <td>
+                                    <span class="badge {% if tx.operation_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                        {{ tx.get_operation_type_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end {% if tx.operation_type == 'income' %}amount-income{% else %}amount-expense{% endif %}">
+                                    {% if tx.operation_type == 'income' %}+{% else %}-{% endif %}{{ tx.amount|floatformat:2 }} ₽
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'transaction_detail' tx.pk %}" class="btn btn-sm btn-outline-secondary" title="Подробнее">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'transaction_update' tx.pk %}" class="btn btn-sm btn-outline-primary" title="Редактировать">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'transaction_delete' tx.pk %}" class="btn btn-sm btn-outline-danger" title="Удалить">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-5 text-center">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                {% if has_filters %}
+                    <h2 class="h5">Совпадений не найдено</h2>
+                    <p class="text-muted mb-3">По заданным параметрам поиска и фильтрации операций не обнаружено.</p>
+                    <a href="{% url 'transaction_list' %}" class="btn btn-outline-primary">Сбросить фильтры</a>
+                {% else %}
+                    <h2 class="h5">Операций пока нет</h2>
+                    <p class="text-muted mb-3">Добавьте первую запись о доходе или расходе.</p>
+                    <a href="{% url 'transaction_create' %}" class="btn btn-primary">Добавить операцию</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

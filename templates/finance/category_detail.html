@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }} — FinTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <span class="badge {% if category.operation_type == 'income' %}badge-income{% else %}badge-expense{% endif %} mb-1">
+            {{ category.get_operation_type_display }}
+        </span>
+        <h1 class="h3 mb-0">{{ category.name }}</h1>
+        {% if category.description %}
+            <p class="text-muted mb-0">{{ category.description }}</p>
+        {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'category_update' category.pk %}" class="btn btn-outline-primary">Редактировать</a>
+        <a href="{% url 'category_delete' category.pk %}" class="btn btn-outline-danger">Удалить</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-clean p-3">
+            <div class="small text-muted">Всего операций</div>
+            <div class="h4 mb-0">{{ stats.count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-clean p-3">
+            <div class="small text-muted">Общая сумма</div>
+            <div class="h4 mb-0">{{ stats.total|floatformat:2 }} ₽</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-clean p-3">
+            <div class="small text-muted">Средняя сумма</div>
+            <div class="h4 mb-0">{{ stats.avg|floatformat:2 }} ₽</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-clean">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Операции в категории</h2>
+        <a href="{% url 'category_list' %}" class="btn btn-sm btn-outline-secondary">Все категории</a>
+    </div>
+    <div class="card-body p-0">
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Дата</th>
+                            <th>Название</th>
+                            <th>Способ оплаты</th>
+                            <th class="text-end">Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.date|date:"d.m.Y" }}</td>
+                                <td>
+                                    <a href="{% url 'transaction_detail' tx.pk %}" class="text-decoration-none fw-semibold">
+                                        {{ tx.title }}
+                                    </a>
+                                </td>
+                                <td class="small text-muted">{{ tx.get_payment_method_display }}</td>
+                                <td class="text-end {% if tx.operation_type == 'income' %}amount-income{% else %}amount-expense{% endif %}">
+                                    {{ tx.amount|floatformat:2 }} ₽
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-muted">В этой категории пока нет операций.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
